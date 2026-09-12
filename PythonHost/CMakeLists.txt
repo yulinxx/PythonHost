@@ -54,6 +54,11 @@ sanyi_add_shared_library(${LIB_NAME}
         Core
 )
 
+# --- 状态输出 ---
+message(STATUS "[${LIB_NAME}]")
+message(STATUS "  Version: ${PROJECT_VERSION}")
+message(STATUS "  Platform: ${CMAKE_SYSTEM_NAME}(${CMAKE_SYSTEM_PROCESSOR})")
+message(STATUS "  Build Type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "----------------------------------------")
 
 sanyi_export_imported_target(${LIB_NAME}
