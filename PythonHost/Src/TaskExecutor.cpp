@@ -24,8 +24,10 @@ namespace PyHost
             return oss.str();
         }
 
-        bool isCancelled(const std::unordered_map<TaskHandle, std::atomic<bool>>& flags, TaskHandle handle)
+        bool isCancelled(std::mutex& mutex, const std::unordered_map<TaskHandle, std::atomic<bool>>& flags, TaskHandle handle)
         {
+            // find 必须与 run()/收尾持锁对容器的 emplace/erase 互斥，否则是无锁读竞争
+            const std::lock_guard<std::mutex> lock(mutex);
             const auto it = flags.find(handle);
             return it != flags.end() && it->second.load();
         }
@@ -56,7 +58,7 @@ namespace PyHost
             result.taskId = request.taskId;
             result.traceId = resolvedTraceId(request);
 
-            if (isCancelled(m_cancelFlags, handle))
+            if (isCancelled(m_mutex, m_cancelFlags, handle))
             {
                 result.ok = false;
                 result.error = TaskError::Cancelled;
@@ -126,7 +128,7 @@ namespace PyHost
             return result;
         }
 
-        if (isCancelled(m_cancelFlags, handle))
+        if (isCancelled(m_mutex, m_cancelFlags, handle))
         {
             result.error = TaskError::Cancelled;
             result.message = "Task cancelled";
@@ -209,7 +211,7 @@ namespace PyHost
             return result;
         }
 
-        if (isCancelled(m_cancelFlags, handle))
+        if (isCancelled(m_mutex, m_cancelFlags, handle))
         {
             result.error = TaskError::Cancelled;
             result.message = "Task cancelled";
